@@ -1,10 +1,8 @@
 from ytmusicapi import YTMusic
 import re
+from normalize import normalize
 
 yt = YTMusic()
-
-def normalize(name: str):
-  return re.sub(r'[^a-zA-Z0-9!./$]', '', name).lower()
 
 def get_artist_browse_id_by_name(name: str):
   search = yt.search(name)
