@@ -1,6 +1,7 @@
 from ytmusicapi import YTMusic
 import re
-from normalize import normalize
+
+from .normalize import normalize
 
 yt = YTMusic()
 

@@ -1,5 +1,5 @@
 from fastapi import FastAPI
 
-from service import *
+from ytm import service
 
 app = FastAPI()
