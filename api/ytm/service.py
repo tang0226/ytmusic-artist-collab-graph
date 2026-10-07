@@ -1,6 +1,9 @@
-from ytmusicapi import YTMusic
+from typing import cast
 import re
 
+from ytmusicapi import YTMusic
+
+from .models import Artist, ArtistRef, SongArtist, ArtistWithCollabs, Song
 from .normalize import normalize
 
 yt = YTMusic()
@@ -29,27 +32,25 @@ def fetch_browse_id(name: str) -> str | None:
   return None
 
 
-def fetch_artist_by_name(name: str) -> dict | None:
+def fetch_artist_by_name(name: str) -> Artist | None:
   browse_id = fetch_browse_id(name)
   if browse_id is None: return None
   try:
-    artist = yt.get_artist(browse_id)
+    raw_artist = yt.get_artist(browse_id)
   except (KeyError, IndexError):
     return None
-  artist["id"] = browse_id
-  return artist
+  return cast(Artist, {**raw_artist, "id": browse_id})
 
 
-def fetch_artist(artist_id: str) -> dict | None:
+def fetch_artist(artist_id: str) -> Artist | None:
   try:
-    artist = yt.get_artist(artist_id)
-    artist["id"] = artist_id
-    return artist
+    raw_artist = yt.get_artist(artist_id)
+    return cast(Artist, {**raw_artist, "id": artist_id})
   except (KeyError, IndexError):
     return None
 
 
-def fetch_songs(artist: dict) -> list[dict]:
+def fetch_songs(artist: Artist) -> list[Song]:
   songs = artist.get("songs") or {}
   browse_id = songs.get("browseId")
   if browse_id:
@@ -57,18 +58,20 @@ def fetch_songs(artist: dict) -> list[dict]:
   return songs.get("results", [])
 
 
-def is_collab(song: dict) -> bool:
+def is_collab(song: Song) -> bool:
   if len(song["artists"]) > 1: return True
   if "feat." in song["title"]:
     return True
   return False
 
 
-def add_feat_artists(song: dict) -> dict:
+def add_feat_artists(song: Song) -> Song:
   feat_artists = []
   if "feat." in song["title"]:
-    feat_str = re.search(r"\(?(feat\.?|ft\.?)\s+([^\)]+)\)?", song["title"]).group(2)
-    feat_artists = [{"name": s.strip(), "id": None} for s in re.split(r"[,&]", feat_str)]
+    search = re.search(r"\(?(feat\.?|ft\.?)\s+([^\)]+)\)?", song["title"])
+    if search:
+      feat_str = search.group(2)
+      feat_artists: list[SongArtist] = [{"name": s.strip(), "id": None} for s in re.split(r"[,&]", feat_str)]
 
   names = set()
   for a in song["artists"]:
@@ -81,24 +84,20 @@ def add_feat_artists(song: dict) -> dict:
   return song
 
 
-def filter_collab_songs(songs) -> list[dict]:
+def filter_collab_songs(songs: list[Song]) -> list[Song]:
   return list(filter(lambda s: is_collab(s), songs))
 
 
-def fetch_collab_songs(artist: dict) -> list[dict]:
+def fetch_collab_songs(artist: Artist) -> list[Song]:
   return filter_collab_songs(fetch_songs(artist))
 
 
-def extract_collaborators(artist: dict, songs: list[dict]) -> list[dict]:
-  artist_name = artist["name"]
-  artist_id = artist.get("id")
+def extract_collaborators(artist: Artist, songs: list[Song]) -> list[ArtistRef]:
+  artist_name, artist_id = artist["name"], artist["id"]
 
-  if artist_id is None:
-    raise ValueError("artist dict needs a valid id; use fetch_artist_by_name()")
-
-  id_to_name = {}
-  no_id_names = set()
-  id_names = set()
+  id_to_name: dict[str, str] = {}
+  no_id_names: set[str] = set()
+  id_names: set[str] = set()
   for s in songs:
     add_feat_artists(s)
 
@@ -120,16 +119,16 @@ def extract_collaborators(artist: dict, songs: list[dict]) -> list[dict]:
   return [{"id": a_id, "name": name} for a_id, name in id_to_name.items()]
 
 
-def fetch_collaborators(artist: dict) -> list[dict]:
+def fetch_collaborators(artist: Artist) -> list[ArtistRef]:
   collab_songs = fetch_collab_songs(artist)
   return extract_collaborators(artist, collab_songs)
 
 
-def fill_artist_ids(songs: list[dict], artists: list[dict]) -> None:
+def fill_artist_ids(songs: list[Song], artists: list[ArtistRef]) -> None:
   name_to_id = {}
   for a in artists:
     norm = normalize(a["name"])
-    if norm in name_to_id and a["id"] != name_to_id[a["name"]]:
+    if norm in name_to_id and a["id"] != name_to_id[norm]:
       raise KeyError("Two artists with same name have different ids")
     name_to_id.setdefault(norm, a["id"])
 
@@ -147,13 +146,12 @@ def fill_artist_ids(songs: list[dict], artists: list[dict]) -> None:
     s["artists"] = new_a
     
 
-def fetch_artist_with_collabs(artist_id: str) -> dict | None:
+def fetch_artist_with_collabs(artist_id: str) -> ArtistWithCollabs | None:
   artist = fetch_artist(artist_id)
   if artist is None: return None
 
-  artist["collabSongs"] = fetch_collab_songs(artist)
-  artist["collabArtists"] = extract_collaborators(artist, artist["collabSongs"])
-  fill_artist_ids(artist["collabSongs"], artist["collabArtists"])
+  songs = fetch_collab_songs(artist)
+  collaborators = extract_collaborators(artist, songs)
+  fill_artist_ids(songs, collaborators)
 
-  return artist
-
+  return {**artist, "collabSongs": songs, "collabArtists": collaborators}

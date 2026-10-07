@@ -1,12 +1,13 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Query
 
+from ytm.models import Artist, ArtistRef, ArtistWithCollabs, Song
 from ytm import service
 
 app = FastAPI()
 artists = APIRouter(prefix="/artists", tags=["artists"])
 
 
-def require_artist(artist_id: str) -> dict:
+def require_artist(artist_id: str) -> Artist:
   artist = service.fetch_artist(artist_id)
   if artist is None:
     raise HTTPException(404, "Artist not found")
@@ -14,7 +15,7 @@ def require_artist(artist_id: str) -> dict:
 
 
 @artists.get("/search")
-def search_artist(name: str = Query(min_length=1)):
+def search_artist(name: str = Query(min_length=1)) -> Artist:
   artist_id = service.fetch_browse_id(name)
   if artist_id is None:
     raise HTTPException(404, "Artist not found")
@@ -22,25 +23,27 @@ def search_artist(name: str = Query(min_length=1)):
 
 
 @artists.get("/{artist_id}")
-def read_artist(artist_id: str):
+def read_artist(artist_id: str) -> Artist:
   return require_artist(artist_id)
 
 
 @artists.get("/{artist_id}/songs")
-def read_artist_songs(artist_id: str, collab: bool = False):
+def read_artist_songs(artist_id: str, collab: bool = False) -> list[Song]:
   if collab:
     return service.fetch_collab_songs(require_artist(artist_id))
   return service.fetch_songs(require_artist(artist_id))
 
 
 @artists.get("/{artist_id}/collaborators")
-def read_collaborators(artist_id: str):
+def read_collaborators(artist_id: str) -> list[ArtistRef]:
   return service.fetch_collaborators(require_artist(artist_id))
 
 
 @artists.get("/{artist_id}/with-collabs")
-def read_artist_with_collabs(artist_id: str):
+def read_artist_with_collabs(artist_id: str) -> ArtistWithCollabs:
   artist = service.fetch_artist_with_collabs(artist_id)
   if artist is None:
     raise HTTPException(404, "Artist not found")
   return artist
+
+app.include_router(artists)
