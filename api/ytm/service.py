@@ -42,7 +42,6 @@ def fetch_artist_by_name(name: str):
   return artist
 
 
-
 def fetch_artist(artist_id: str):
   if artist_id is None: return None
   try:
@@ -129,13 +128,13 @@ def fill_artist_ids(songs: list[dict], artists: list[dict]):
   name_to_id = {}
   for a in artists:
     if a["name"] in name_to_id and a["id"] != name_to_id[a["name"]]:
-        raise KeyError("Two artists with same name have different ids")
+      raise KeyError("Two artists with same name have different ids")
     name_to_id.setdefault(normalize(a["name"]), a["id"])
 
   for s in songs:
     new_a = []
     for a in s["artists"]:
-      if a["id"] == None:
+      if a["id"] is None:
         norm = normalize(a["name"])
         if norm in name_to_id:
           new_a.append({"name": a["name"], "id": name_to_id[norm]})
@@ -148,7 +147,7 @@ def fill_artist_ids(songs: list[dict], artists: list[dict]):
 
 def fetch_artist_with_collabs(artist_id: str):
   artist = fetch_artist(artist_id)
-  if artist == None: return None
+  if artist is None: return None
 
   artist["collabSongs"] = fetch_collab_songs(artist)
   artist["collabArtists"] = extract_collaborators(artist, artist["collabSongs"])
