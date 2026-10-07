@@ -52,8 +52,12 @@ def fetch_artist(artist_id: str):
     return None
 
 
-def fetch_songs(artist: dict):
-  return yt.get_playlist(artist["songs"]["browseId"], limit=None)["tracks"]
+def fetch_songs(artist: dict) -> list[dict]:
+  songs = artist.get("songs") or {}
+  browse_id = songs.get("browseId")
+  if browse_id:
+    return yt.get_playlist(browse_id, limit=None).get("tracks", [])
+  return songs.get("results", [])
 
 
 def is_collab(song: dict):
