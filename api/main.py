@@ -6,7 +6,7 @@ app = FastAPI()
 artists = APIRouter(prefix="/artists", tags=["artists"])
 
 
-def require_artist(artist_id: str):
+def require_artist(artist_id: str) -> dict:
   artist = service.fetch_artist(artist_id)
   if artist is None:
     raise HTTPException(404, "Artist not found")
