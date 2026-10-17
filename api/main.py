@@ -1,11 +1,22 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 
 from ytm.models import Artist, ArtistRef, ArtistWithCollabs, Song
 from ytm import service
 
 app = FastAPI()
-artists = APIRouter(prefix="/artists", tags=["artists"])
 
+origins = [
+  "http://localhost",
+  "http://localhost:5173",
+]
+
+app.add_middleware(
+  CORSMiddleware,
+  allow_origins=origins,
+)
+
+artists = APIRouter(prefix="/api/artists", tags=["artists"])
 
 def require_artist(artist_id: str) -> Artist:
   artist = service.fetch_artist(artist_id)
