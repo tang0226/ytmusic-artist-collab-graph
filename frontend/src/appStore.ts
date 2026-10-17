@@ -11,6 +11,10 @@ function bump<T>(versioned: Versioned<T>, newVal?: T): Versioned<T> {
 const appState: {
   graphData: GraphData
   gjs: GraphJS
+  settings: {
+    minZoom: number
+    maxZoom: number
+  }
 } = {
   graphData: {
     artists: versioned(new Map<string, Artist>()),
@@ -26,6 +30,10 @@ const appState: {
       repulsion: 3000,
     },
   }),
+  settings: {
+    minZoom: 0.05,
+    maxZoom: 150,
+  }
 }
 
 async function fetchArtist(id: string): Promise<Artist> {
@@ -60,7 +68,8 @@ export const appStore = {
     emitChange();
   },
 
-  getGjs() { return appState.gjs; },
+  get gjs() { return appState.gjs; },
+  get settings() { return appState.settings; },
 
   attachCanvas(canvas: HTMLCanvasElement) {
     if (canvas === appState.gjs.canvas) return;

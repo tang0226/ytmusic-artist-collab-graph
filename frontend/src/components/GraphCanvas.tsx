@@ -7,18 +7,20 @@ export function GraphCanvas() {
   
   useEffect(() => {
     const canvas = canvasRef.current!;
-    const gjs = appStore.getGjs();
+    const gjs = appStore.gjs;
     gjs.attach(canvas);
 
+    let last = [0, 0];
     let dragging: string | null = null;
     let mouseDown: boolean = false;
 
-    const pos = (e: PointerEvent) => {
+    const pos = (e: PointerEvent | MouseEvent) => {
       const r = canvas.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top] as const;
     };
 
     const onDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
       const [x, y] = pos(e);
       const id = gjs.nodeAt(x, y);
       if (id !== null) {
@@ -33,10 +35,10 @@ export function GraphCanvas() {
       if (dragging) gjs.pin(dragging, x, y);
       else if (mouseDown) {
         const v = gjs.renderer.view;
-        // Todo: try clientx for pointer movement outside of window.
-        v.x -= e.movementX / v.zoom;
-        v.y -= e.movementY / v.zoom;
+        v.x -= (e.clientX - last[0]) / v.zoom;
+        v.y -= (e.clientY - last[1]) / v.zoom;
       }
+      last = [e.clientX, e.clientY];
     };
 
     const onUp = () => {
@@ -45,10 +47,38 @@ export function GraphCanvas() {
       mouseDown = false;
     };
 
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const dpr = window.devicePixelRatio ?? 1;
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : dpr;
+      let scale = Math.exp(-e.deltaY * unit / 600);
+
+      const v = gjs.renderer.view;
+      let newZoom = v.zoom * scale;
+
+      const { maxZoom, minZoom } = appStore.settings;
+      if (newZoom > maxZoom) {
+        const m = maxZoom / newZoom;
+        newZoom *= m, scale *= m;
+      }
+      if (newZoom < minZoom) {
+        const m = minZoom / newZoom;
+        newZoom *= m, scale *= m;
+      }
+
+      const [x, y] = pos(e);
+      const [sx, sy] = gjs.canvasToSim(x, y);
+      gjs.renderer.view = {
+        x: sx - (sx - v.x) / scale,
+        y: sy - (sy - v.y) / scale,
+        zoom: newZoom,
+      }
+    };
+
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
-
+    canvas.addEventListener("wheel", onWheel, { passive: false});
 
     gjs.addNode({ id: "a"});
     gjs.addNode({ id: "b"});
@@ -79,6 +109,7 @@ export function GraphCanvas() {
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
+      canvas.removeEventListener("wheel", onWheel);
       ro.disconnect();
       gjs.detach();
     }
