@@ -19,7 +19,13 @@ const appState: {
     collabArtists: versioned(new Map<string, Set<string>>()),
     collabSongs: versioned(new Map<string, Set<string>>()),
   },
-  gjs: new GraphJS(),
+  gjs: new GraphJS({
+    simulation: {
+      springLength: 50,
+      springStiffness: 0.005,
+      repulsion: 3000,
+    },
+  }),
 }
 
 async function fetchArtist(id: string): Promise<Artist> {
