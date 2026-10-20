@@ -3,7 +3,7 @@ import re
 
 from ytmusicapi import YTMusic
 
-from .models import Artist, ArtistRef, SongArtist, ArtistWithCollabs, Song
+from .models import SongArtist, ArtistRef, Artist, ArtistWithCollabs, Song
 from .normalize import normalize
 
 yt = YTMusic()

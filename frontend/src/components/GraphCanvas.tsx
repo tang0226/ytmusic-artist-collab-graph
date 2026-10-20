@@ -25,8 +25,8 @@ export function GraphCanvas() {
       const id = gjs.nodeAt(x, y);
       if (id !== null) {
         dragging = id;
-        canvas.setPointerCapture(e.pointerId);
       }
+      canvas.setPointerCapture(e.pointerId);
       mouseDown = true;
     };
 
@@ -80,21 +80,6 @@ export function GraphCanvas() {
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("wheel", onWheel, { passive: false});
 
-    gjs.addNode({ id: "a"});
-    gjs.addNode({ id: "b"});
-    gjs.addNode({ id: "c"});
-    gjs.addNode({ id: "d"});
-    gjs.addNode({ id: "e"});
-    gjs.addEdge("a", "b");
-    gjs.addEdge("a", "c");
-    gjs.addEdge("a", "d");
-    gjs.addEdge("a", "e");
-    gjs.addEdge("b", "c");
-    gjs.addEdge("b", "d");
-    gjs.addEdge("b", "e");
-    gjs.addEdge("c", "d");
-    gjs.addEdge("c", "e");
-    gjs.addEdge("d", "e");
     gjs.start();
 
     const ro = new ResizeObserver(() => {
@@ -104,7 +89,23 @@ export function GraphCanvas() {
       gjs.resize();
     });
     ro.observe(canvas);
-    
+
+    let b = false;
+    canvas.addEventListener("click", async () => {
+      if (b) return;
+      b = true;
+      // TODO: replace with search
+      const startId = "UC29hq_2-W49f0ItCVvXzOfQ"
+      await appStore.seedArtist(startId);
+    });
+
+    canvas.addEventListener("dblclick", async (e: MouseEvent) => {
+      const [x, y] = pos(e);
+      const id = gjs.nodeAt(x, y);
+      if (id === null) return;
+      appStore.exploreArtist(id);
+    });
+
     return () => {
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);

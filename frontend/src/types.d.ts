@@ -1,20 +1,34 @@
 interface Versioned<T> {
   value: T
-  version: number = 1
+  version: number
 }
 
-type ExploredStatus = "unexplored" | "loading" | "explored" | "error"
+type ExploreStatus = "unexplored" | "loading" | "explored" | "error"
 
-interface Artist {
+interface SongArtist {
+  id: string | null
+  name: string
+}
+
+interface ArtistRef {
   id: string
   name: string
-  status: ExploredStatus
+}
+
+interface ArtistData {
+  id: string
+  name: string
   description?: string
-  views?: number
+  views?: string
   viewsStr?: string
-  subscribers?: number
-  monthlyListeners?: number
+  subscribers?: string
+  monthlyListeners?: string
   thumbnails?: Thumbnail[]
+}
+
+interface Artist extends Omit<ArtistData, "thumbnails"> {
+  exploreStatus: ExploreStatus
+  thumbnailUrl?: string
 }
 
 interface Thumbnail {
@@ -23,24 +37,28 @@ interface Thumbnail {
   height: number
 }
 
-interface SongArtist {
-  id?: string
-  name: string
-}
-
-interface Song {
-  id: string
+interface SongData {        // what the API sends
+  videoId: string
   title: string
   artists: SongArtist[]
-  duration: string
-  durationSeconds: number
+  duration?: string
+  duration_seconds?: number
   thumbnails?: Thumbnail[]
+}
+
+interface Song extends Omit<SongData, "duration_seconds"> {
+  id: string
+  durationSeconds?: number
+}
+
+interface ArtistWithCollabs extends ArtistData {
+  collabSongs: SongData[],
+  collabArtists: ArtistRef[],
 }
 
 interface GraphData {
   artists: Versioned<Map<string, Artist>>
   songs: Versioned<Map<string, Song>>
-  artistSongs: Versioned<Map<string, Set<string>>>
   collabArtists: Versioned<Map<string, Set<string>>>
   collabSongs: Versioned<Map<string, Set<string>>>
 }

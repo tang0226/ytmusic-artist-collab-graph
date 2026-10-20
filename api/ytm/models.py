@@ -1,11 +1,11 @@
-from typing import TypedDict
-
-class ArtistRef(TypedDict):
-  id: str
-  name: str
+from typing import NotRequired, TypedDict
 
 class SongArtist(TypedDict):
   id: str | None
+  name: str
+
+class ArtistRef(TypedDict):
+  id: str
   name: str
 
 class Artist(TypedDict):
@@ -25,8 +25,8 @@ class Song(TypedDict):
   title: str
   artists: list[SongArtist]
   videoId: str | None
-  duration: str
-  duration_seconds: int
+  duration: NotRequired[str]
+  duration_seconds: NotRequired[int]
   thumbnails: list[Thumbnail] | None
 
 class Thumbnail(TypedDict):
