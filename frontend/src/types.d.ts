@@ -3,7 +3,7 @@ interface Versioned<T> {
   version: number
 }
 
-type ExploreStatus = "unexplored" | "loading" | "explored" | "error"
+type ExploreStatus = "unexplored" | "loading" | "explored" | "unavailable" | "error"
 
 interface SongArtist {
   id: string | null
@@ -18,6 +18,7 @@ interface ArtistRef {
 interface ArtistData {
   id: string
   name: string
+  hasPage: boolean
   description?: string
   views?: string
   viewsStr?: string
@@ -26,7 +27,7 @@ interface ArtistData {
   thumbnails?: Thumbnail[]
 }
 
-interface Artist extends Omit<ArtistData, "thumbnails"> {
+interface Artist extends Omit<ArtistData, "thumbnails" | "hasPage"> {
   exploreStatus: ExploreStatus
   thumbnailUrl?: string
 }
@@ -61,4 +62,5 @@ interface GraphData {
   songs: Versioned<Map<string, Song>>
   collabArtists: Versioned<Map<string, Set<string>>>
   collabSongs: Versioned<Map<string, Set<string>>>
+  edgeSongs: Versioned<Map<GraphEdge, Set<string>>>
 }

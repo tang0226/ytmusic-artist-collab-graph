@@ -1,4 +1,5 @@
 import { GraphJS } from "@tang0226/graph-js"
+import type { GraphEdge } from "@tang0226/graph-js/graph";
 
 function versioned<T>(value: T, version: number = 0): Versioned<T> {
   return { value, version };
@@ -21,26 +22,30 @@ const appState: {
     songs: versioned(new Map<string, Song>()),
     collabArtists: versioned(new Map<string, Set<string>>()),
     collabSongs: versioned(new Map<string, Set<string>>()),
+    edgeSongs: versioned(new Map<GraphEdge, Set<string>>()),
   },
   gjs: new GraphJS({
     simulation: {
       springLength: 50,
       springStiffness: 0.005,
       repulsion: 3000,
+      maxSpeed: 25,
     },
     renderer: {
       background: "rgb(20, 24, 49)",
       nodeConfig: {
-        outlineColor: (node) =>
-          node.data.artist?.exploreStatus === "error" ? "#f00" :
-          node.data.artist?.exploreStatus === "loading" ? "#0bb" :
-          node.data.artist?.exploreStatus === "explored" ? "rgb(233, 233, 59)" :
-          "#fff",
-        outlineWidth: (node) =>
-          node.data.artist?.exploreStatus === "error" ? 2 :
-          node.data.artist?.exploreStatus === "loading" ? 2 :
-          node.data.artist?.exploreStatus === "explored" ? 2 :
-          1,
+        outlineColor: (node) => {
+          const status = node.data.artist?.exploreStatus;
+          return status === "error" ? "#f00" :
+          status === "loading" ? "#0bb" :
+          status === "unavailable" ? "#e09200" : 
+          status === "explored" ? "rgb(233, 233, 59)" :
+          "#fff";
+        },
+        outlineWidth: (node) => {
+          const status = node.data.artist?.exploreStatus;
+          return status === "unexplored" ? 1 : 2;
+        }
       },
       edgeConfig: {
         color: "#fff",
@@ -54,14 +59,20 @@ const appState: {
 };
 
 
-async function fetchArtist(id: string): Promise<ArtistData> {
-  const res = await fetch(`api/artists/${id}`);
+async function fetchArtist(id: string, fallbackName: string | null = null): Promise<ArtistData | null> {
+  const uri = `/api/artists/${encodeURIComponent(id)}` + (fallbackName !== null ?
+    `?fallback_name=${encodeURIComponent(fallbackName)}` : "");
+  const res = await fetch(uri);
+  // Return null if artist not found
+  // For ids previously fetched with `fetchArtistWithCollabs`, this primarily
+  // happens for zero-discography artists that cause errors in `ytmusicapi`.
+  if (res.status === 404) return null;
   if (!res.ok) { throw new Error('fetchArtist: HTTP error'); }
   return res.json();
 }
 
 async function fetchArtistWithCollabs(id: string): Promise<ArtistWithCollabs> {
-  const res = await fetch(`api/artists/${id}/with-collabs`);
+  const res = await fetch(`/api/artists/${encodeURIComponent(id)}/with-collabs`);
   if (!res.ok) { throw new Error('fetchArtistWithCollabs: HTTP error'); }
   return res.json();
 }
@@ -75,11 +86,11 @@ function getUrlFromThumbnails(thumbnails: Thumbnail[]): string {
 }
 
 function resolveArtistData(artistData: ArtistData): Artist {
-  const { thumbnails, ...rest } = artistData;
+  const { thumbnails, hasPage, ...rest } = artistData;
   return {
     ...rest,
     thumbnailUrl: thumbnails ? getUrlFromThumbnails(thumbnails) : undefined,
-    exploreStatus: "unexplored",
+    exploreStatus: hasPage ? "unexplored" : "unavailable",
   };
 }
 
@@ -115,11 +126,13 @@ export const appStore = {
   getSongsSnapshot()         { return appState.graphData.songs; },
   getCollabArtistsSnapshot() { return appState.graphData.collabArtists; },
   getCollabSongsSnapshot()   { return appState.graphData.collabSongs; },
+  getEdgeSongsSnapshot()     { return appState.graphData.edgeSongs; },
 
   get artists()       { return appState.graphData.artists.value; },
   get songs()         { return appState.graphData.songs.value; },
   get collabArtists() { return appState.graphData.collabArtists.value; },
   get collabSongs()   { return appState.graphData.collabSongs.value; },
+  get edgeSongs()     { return appState.graphData.edgeSongs.value; },
   get gjs()           { return appState.gjs; },
   get settings()      { return appState.settings; },
 
@@ -174,24 +187,26 @@ export const appStore = {
    */
   addSong(songData: SongData) {
     const {
+      artists: { value: artists },
       songs: { value: songs },
       collabArtists: { value: collabArtists },
       collabSongs: { value: collabSongs },
+      edgeSongs: { value: edgeSongs },
     } = appState.graphData;
     
     const song = resolveSongData(songData)
 
-    if (songs.has(song.id)) return;
     songs.set(song.id, song);
 
     const gjs = this.gjs;
     
     const ids: string[] = [];
     for (const artist of song.artists) {
-      if (artist.id === null) continue;
+      if (artist.id === null || !artists.has(artist.id)) continue;
       ids.push(artist.id);
-      collabSongs.get(artist.id)?.add(song.id);
+      collabSongs.get(artist.id)!.add(song.id);
     }
+    
     for (let i = 0; i < ids.length - 1; i++) {
       for (let j = i + 1; j < ids.length; j++) {
         const id1 = ids[i], id2 = ids[j];
@@ -199,14 +214,16 @@ export const appStore = {
         collabArtists.get(id1)?.add(id2);
         collabArtists.get(id2)?.add(id1);
 
-        if (gjs.graph.hasEdge(id1, id2)) {
+        const edge = gjs.graph.getEdge(id1, id2);
+        if (edge) {
+          edgeSongs.get(edge)!.add(song.id);
           gjs.graph.setEdgeData(id1, id2, {
-            songCount: gjs.graph.getEdge(id1, id2)?.data.songCount + 1
+            songCount: edgeSongs.get(edge)!.size
           });
         } else {
           gjs.graph.addEdge(id1, id2, { songCount: 1 });
+          edgeSongs.set(gjs.graph.getEdge(id1, id2), new Set<string>([song.id]));
         }
-
       }
     }
 
@@ -214,12 +231,15 @@ export const appStore = {
     gd.songs = bump(gd.songs);
     gd.collabArtists = bump(gd.collabArtists);
     gd.collabSongs = bump(gd.collabSongs);
+    gd.edgeSongs = bump(gd.edgeSongs);
   },
 
 
   async seedArtist(id: string) {
     if (this.artists.get(id)) return;
-    this.addArtist(resolveArtistData(await fetchArtist(id)));
+    const artist = await fetchArtist(id);
+    if (!artist) return;
+    this.addArtist(resolveArtistData(artist));
     emitChange();
   },
 
@@ -242,27 +262,27 @@ export const appStore = {
       
       const songs = collabSongs.map(resolveSongData);
 
-      for (const a of collabArtists)
-        this.collabArtists.get(id)!.add(a.id);
-
-      for (const s of songs)
-        this.collabSongs.get(id)!.add(s.id);
-
       // Fetch artist data for new artists
-      const toAdd = collabArtists.filter(ca => ca.id && !artistsMap.has(ca.id));
+      const toAdd = collabArtists.filter(ca => !artistsMap.has(ca.id));
       const results = await Promise.allSettled(
-        toAdd.map(ca => fetchArtist(ca.id)
+        toAdd.map(ca => fetchArtist(ca.id, ca.name)
       ));
-      for (const r of results)
-        if (r.status === "fulfilled")
+
+      // Add successfully fetched artists to the graph
+      for (const r of results) {
+        if (r.status === "fulfilled") {
+          if (r.value === null) continue;
           this.addArtist(resolveArtistData(r.value));
+        }
+      }
 
       for (const s of songs) {
         this.addSong(s);
       }
       artist.exploreStatus = "explored";
-    } catch {
+    } catch (e) {
       artist.exploreStatus = "error";
+      console.error(e);
     } finally {
       touchArtist(artist);
     }

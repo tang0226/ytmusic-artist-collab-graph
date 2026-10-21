@@ -11,6 +11,7 @@ class ArtistRef(TypedDict):
 class Artist(TypedDict):
   id: str
   name: str
+  hasPage: bool
   description: str | None
   views: str | None
   subscribers: str | None

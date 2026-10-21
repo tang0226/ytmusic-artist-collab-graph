@@ -37,19 +37,20 @@ def fetch_browse_id(name: str) -> str | None:
 def fetch_artist_by_name(name: str) -> Artist | None:
   browse_id = fetch_browse_id(name)
   if browse_id is None: return None
-  try:
-    raw_artist = yt.get_artist(browse_id)
-  except (KeyError, IndexError):
-    return None
-  return cast(Artist, {**raw_artist, "id": browse_id})
+  return fetch_artist(browse_id, name)
 
 
-def fetch_artist(artist_id: str) -> Artist | None:
+def fetch_artist(artist_id: str, fallback_name: str | None = None) -> Artist | None:
   try:
     raw_artist = yt.get_artist(artist_id)
-    return cast(Artist, {**raw_artist, "id": artist_id})
   except (KeyError, IndexError):
-    return None
+    if (fallback_name is None): return None
+    return {
+      "id": artist_id, "name": fallback_name, "hasPage": False,
+      "description": None, "views": None, "subscribers": None,
+      "monthlyListeners": None, "thumbnails": None
+    }
+  return cast(Artist, {**raw_artist, "id": artist_id, "hasPage": True})
 
 
 def fetch_songs(artist: Artist) -> list[Song]:
@@ -148,8 +149,8 @@ def fill_artist_ids(songs: list[Song], artists: list[ArtistRef]) -> None:
     s["artists"] = new_a
     
 
-def fetch_artist_with_collabs(artist_id: str) -> ArtistWithCollabs | None:
-  artist = fetch_artist(artist_id)
+def fetch_artist_with_collabs(artist_id: str, fallback_name: str | None = None) -> ArtistWithCollabs | None:
+  artist = fetch_artist(artist_id, fallback_name)
   if artist is None: return None
 
   songs = fetch_collab_songs(artist)

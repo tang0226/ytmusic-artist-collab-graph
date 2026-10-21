@@ -18,8 +18,8 @@ app.add_middleware(
 
 artists = APIRouter(prefix="/api/artists", tags=["artists"])
 
-def require_artist(artist_id: str) -> Artist:
-  artist = service.fetch_artist(artist_id)
+def require_artist(artist_id: str, fallback_name: str | None = None) -> Artist:
+  artist = service.fetch_artist(artist_id, fallback_name)
   if artist is None:
     raise HTTPException(404, "Artist not found")
   return artist
@@ -34,8 +34,8 @@ def search_artist(name: str = Query(min_length=1)) -> Artist:
 
 
 @artists.get("/{artist_id}")
-def read_artist(artist_id: str) -> Artist:
-  return require_artist(artist_id)
+def read_artist(artist_id: str, fallback_name: str | None = None) -> Artist:
+  return require_artist(artist_id, fallback_name)
 
 
 @artists.get("/{artist_id}/songs")
