@@ -216,13 +216,15 @@ export const appStore = {
 
         const edge = gjs.graph.getEdge(id1, id2);
         if (edge) {
-          edgeSongs.get(edge)!.add(song.id);
+          const songSet = edgeSongs.get(edge)!;
+          songSet.add(song.id);
           gjs.graph.setEdgeData(id1, id2, {
-            songCount: edgeSongs.get(edge)!.size
+            songs: songSet,
           });
         } else {
-          gjs.graph.addEdge(id1, id2, { songCount: 1 });
-          edgeSongs.set(gjs.graph.getEdge(id1, id2), new Set<string>([song.id]));
+          const songSet = new Set<string>([song.id])
+          gjs.graph.addEdge(id1, id2, { songs: songSet});
+          edgeSongs.set(gjs.graph.getEdge(id1, id2), songSet);
         }
       }
     }
