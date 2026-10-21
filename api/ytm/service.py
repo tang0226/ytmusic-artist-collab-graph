@@ -20,6 +20,8 @@ def fetch_browse_id(name: str) -> str | None:
   
   for res in search:
     if res["resultType"] in {"song", "album"}:
+      if "artists" not in res:
+        continue   # Skip radio albums, which don't have artists
       for a in res["artists"]:
         if normalize(a["name"]) == norm_artist_str:
           if a["id"]: return a["id"]
