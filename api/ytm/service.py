@@ -5,9 +5,11 @@ from ytmusicapi import YTMusic
 
 from .models import SongArtist, ArtistRef, Artist, ArtistWithCollabs, Song
 from .normalize import normalize
+from .known_names import UNSPLITTABLE_RE
 
 yt = YTMusic()
 
+FEAT_STRING_RE = r"\(?(feat\.?|ft\.?)\s+([^\)]+)\)?"
 
 def fetch_browse_id(name: str) -> str | None:
   search = yt.search(name)
@@ -63,26 +65,24 @@ def fetch_songs(artist: Artist) -> list[Song]:
 
 def is_collab(song: Song) -> bool:
   if len(song["artists"]) > 1: return True
-  if "feat." in song["title"]:
+  if re.search(FEAT_STRING_RE, song["title"]):
     return True
   return False
 
 
 def add_feat_artists(song: Song) -> Song:
   feat_artists = []
-  if "feat." in song["title"]:
-    search = re.search(r"\(?(feat\.?|ft\.?)\s+([^\)]+)\)?", song["title"])
-    if search:
-      feat_str = search.group(2)
-      feat_artists: list[SongArtist] = [{"name": s.strip(), "id": None} for s in re.split(r"[,&]", feat_str)]
+  search = re.search(FEAT_STRING_RE, song["title"])
+  if search:
+    feat_str = search.group(2)
+    names = [m.group(0).strip() for m in UNSPLITTABLE_RE.finditer(feat_str)]
+    rest = UNSPLITTABLE_RE.sub(",", feat_str)
+    names += [s.strip() for s in re.split(r"[,&]", rest) if s.strip()]
+    feat_artists: list[SongArtist] = [{"name": n, "id": None} for n in names]
 
-  names = set()
-  for a in song["artists"]:
-    names.add(a["name"])
+  names = set([a["name"] for a in song["artists"]])
 
-  for f in feat_artists:
-    if f["name"] not in names:
-      song["artists"].append(f)
+  song["artists"] += [f for f in feat_artists if f["name"] not in names]
   
   return song
 
