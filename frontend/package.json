@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@tang0226/graph-js": "^0.4.0",
+    "@tang0226/graph-js": "^0.6.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
