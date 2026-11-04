@@ -15,13 +15,12 @@ interface ArtistRef {
   name: string
 }
 
-interface ArtistData {
+interface ArtistData {     // what the API sends
   id: string
   name: string
   hasPage: boolean
   description?: string
   views?: string
-  viewsStr?: string
   subscribers?: string
   monthlyListeners?: string
   thumbnails?: Thumbnail[]
@@ -29,6 +28,12 @@ interface ArtistData {
 
 interface Artist extends Omit<ArtistData, "thumbnails" | "hasPage"> {
   exploreStatus: ExploreStatus
+  views: number
+  viewsStr: string
+  subscribers: number
+  subscribersStr: string
+  monthlyListeners: number
+  monthlyListenersStr: string
   thumbnailUrl?: string
 }
 

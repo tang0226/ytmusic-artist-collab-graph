@@ -9,6 +9,38 @@ function bump<T>(versioned: Versioned<T>, newVal?: T): Versioned<T> {
   return { value: newVal ?? versioned.value, version: versioned.version + 1 };
 }
 
+
+function ytStringToNumber(str: string) {
+  if (str.length < 1) return 0;
+  const base = Number(str.slice(0, -1));
+  switch (str.slice(-1)) {
+    case "K":
+      return base * 1000;
+    case "M":
+      return base * 10 ** 6;
+    case "B":
+      return base * 10 ** 9;
+    default:
+      return Number(str);
+  }
+}
+
+function numberToYtString(n: number): string {
+  if (n < 1000) return n.toString();
+
+  const [size, suffix] =
+    n >= 10 ** 9 ? [10 ** 9, "B"] :
+    n >= 10 ** 6 ? [10 ** 6, "M"] :
+    [10 ** 3, "K"];
+
+  const decimals = n < size * 10 ? 2 : n < size * 100 ? 1 : 0;
+  const scale = 10 ** decimals;
+  const truncated = Math.floor((n * scale) / size);
+  return `${truncated / scale}${suffix}`;
+}
+
+
+
 const appState: {
   graphData: GraphData
   gjs: GraphJS
@@ -86,9 +118,17 @@ function getUrlFromThumbnails(thumbnails: Thumbnail[]): string {
 }
 
 function resolveArtistData(artistData: ArtistData): Artist {
-  const { thumbnails, hasPage, ...rest } = artistData;
+  const {
+    views, subscribers, monthlyListeners, thumbnails, hasPage, ...rest
+  } = artistData;
   return {
     ...rest,
+    viewsStr: views ?? "0",
+    views: Number(views?.replaceAll(/(,|views)/g, "").trim()),
+    subscribersStr: subscribers ?? "0",
+    subscribers: ytStringToNumber(subscribers ?? "0"),
+    monthlyListenersStr: monthlyListeners ?? "0",
+    monthlyListeners: ytStringToNumber(monthlyListeners ?? "0"),
     thumbnailUrl: thumbnails ? getUrlFromThumbnails(thumbnails) : undefined,
     exploreStatus: hasPage ? "unexplored" : "unavailable",
   };
