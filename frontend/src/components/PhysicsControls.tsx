@@ -1,0 +1,70 @@
+import type { ComponentPropsWithoutRef } from "react";
+import { useSyncExternalStore } from "react";
+import { appStore } from "../appStore";
+import { Slider } from "./Slider";
+import "./PhysicsControls.css";
+
+type PhysicsOpt = "repulsion" | "springLength" | "springStiffness" | "gravity" | "friction" | "cooling";
+
+interface ControlConfig {
+  key: PhysicsOpt;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+}
+
+const CONTROLS: ControlConfig[] = [
+  {
+    key: "repulsion",
+    label: "Repulsion",
+    min: 100, max: 20000, step: 10
+  },
+  {
+    key: "springLength",
+    label: "Spring length",
+    min: 0, max: 200, step: 1
+  },
+  {
+    key: "springStiffness",
+    label: "Spring stiffness",
+    min: 0, max: 0.02, step: 0.001
+  },
+  {
+    key: "gravity",
+    label: "Gravity",
+    min: 0, max: 0.004, step: 0.0001
+  },
+  {
+    key: "friction",
+    label: "Friction",
+    min: 0.7, max: 0.999, step: 0.001
+  },
+  {
+    key: "cooling",
+    label: "Cooling",
+    min: 0.95, max: 0.999, step: 0.001
+  },
+];
+
+function PhysicsSlider({ config: { key, label, min, max, step } }: { config: ControlConfig }) {
+  const value = useSyncExternalStore(appStore.subscribe, appStore.snapshots[key]);
+  return (
+    <Slider
+      label={label}
+      value={value}
+      min={min}
+      max={max}
+      step={step}
+      onChange={(e) => appStore.setSimOpts({ [key]: Number(e.target.value) })}
+    />
+  );
+}
+
+export function PhysicsControls(props: ComponentPropsWithoutRef<"div">) {
+  return (
+    <div {...props} className="physics-controls">
+      {CONTROLS.map((c) => <PhysicsSlider key={c.key} config={c} />)}
+    </div>
+  );
+}

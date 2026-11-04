@@ -1,5 +1,5 @@
 import { GraphJS } from "@tang0226/graph-js"
-import type { GraphEdge } from "@tang0226/graph-js/graph";
+import type { GraphEdge, SimOptsInput } from "@tang0226/graph-js";
 
 function versioned<T>(value: T, version: number = 0): Versioned<T> {
   return { value, version };
@@ -27,20 +27,20 @@ const appState: {
   gjs: new GraphJS({
     simulation: {
       springLength: 50,
-      springStiffness: 0.005,
+      springStiffness: 0.002,
       repulsion: 3000,
       maxSpeed: 25,
     },
     renderer: {
-      background: "rgb(20, 24, 49)",
+      background: "#fff",
       nodeConfig: {
         outlineColor: (node) => {
           const status = node.data.artist?.exploreStatus;
           return status === "error" ? "#f00" :
-          status === "loading" ? "#0bb" :
+          status === "loading" ? "rgb(0, 136, 136)" :
           status === "unavailable" ? "#e09200" : 
-          status === "explored" ? "rgb(233, 233, 59)" :
-          "#fff";
+          status === "explored" ? "rgb(207, 207, 0)" :
+          "#000";
         },
         outlineWidth: (node) => {
           const status = node.data.artist?.exploreStatus;
@@ -48,7 +48,7 @@ const appState: {
         }
       },
       edgeConfig: {
-        color: "#fff",
+        color: "#00000044",
       },
     },
   }),
@@ -122,20 +122,42 @@ export const appStore = {
     };
   },
 
-  getArtistsSnapshot()       { return appState.graphData.artists; },
-  getSongsSnapshot()         { return appState.graphData.songs; },
-  getCollabArtistsSnapshot() { return appState.graphData.collabArtists; },
-  getCollabSongsSnapshot()   { return appState.graphData.collabSongs; },
-  getEdgeSongsSnapshot()     { return appState.graphData.edgeSongs; },
-
   get artists()       { return appState.graphData.artists.value; },
   get songs()         { return appState.graphData.songs.value; },
   get collabArtists() { return appState.graphData.collabArtists.value; },
   get collabSongs()   { return appState.graphData.collabSongs.value; },
   get edgeSongs()     { return appState.graphData.edgeSongs.value; },
   get gjs()           { return appState.gjs; },
+  get simulation()    { return appState.gjs.simulation; },
   get settings()      { return appState.settings; },
 
+  snapshots: {
+    // Graph data
+    artists()       { return appState.graphData.artists; },
+    songs()         { return appState.graphData.songs; },
+    collabArtists() { return appState.graphData.collabArtists; },
+    collabSongs()   { return appState.graphData.collabSongs; },
+    edgeSongs()     { return appState.graphData.edgeSongs; },
+
+
+    // Simulation
+    friction()        { return appState.gjs.simulation.opts.friction; },
+    gravity()         { return appState.gjs.simulation.opts.gravity; },
+    repulsion()       { return appState.gjs.simulation.opts.repulsion; },
+    springStiffness() { return appState.gjs.simulation.opts.springStiffness; },
+    springLength()    { return appState.gjs.simulation.opts.springLength; },
+    minDistSq()       { return appState.gjs.simulation.opts.minDistSq; },
+    maxSpeed()        { return appState.gjs.simulation.opts.maxSpeed; },
+    dt()              { return appState.gjs.simulation.opts.dt; },
+    cooling()         { return appState.gjs.simulation.opts.cooling; },
+
+  },
+
+  setSimOpts(opts: SimOptsInput) {
+    const sim = appState.gjs.simulation;
+    sim.setOpts(opts);
+    emitChange();
+  },
 
   attachCanvas(canvas: HTMLCanvasElement) {
     if (canvas === this.gjs.canvas) return;

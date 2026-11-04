@@ -90,14 +90,7 @@ export function GraphCanvas() {
     });
     ro.observe(canvas);
 
-    let b = false;
-    canvas.addEventListener("click", async () => {
-      if (b) return;
-      b = true;
-      // TODO: replace with search
-      const startId = "UC29hq_2-W49f0ItCVvXzOfQ"
-      await appStore.seedArtist(startId);
-    });
+    // TODO: add search for artist seeding
 
     canvas.addEventListener("dblclick", async (e: MouseEvent) => {
       const [x, y] = pos(e);

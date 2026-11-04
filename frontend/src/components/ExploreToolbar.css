@@ -1,0 +1,6 @@
+.explore-toolbar {
+  flex: 0 0 300px;
+  padding: 10px;
+  overflow-y: auto;
+  border-right: 1px solid black;
+}

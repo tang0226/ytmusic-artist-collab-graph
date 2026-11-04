@@ -1,5 +1,9 @@
+
+import "./ExploreToolbar.css";
+
 export function ExploreToolbar() {
   return (
-    <div id="explore-toolbar"></div>
+    <div className="explore-toolbar">
+    </div>
   );
 }

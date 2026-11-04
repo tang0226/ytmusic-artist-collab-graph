@@ -3,14 +3,6 @@
   height: 100dvh;
 }
 
-#explore-toolbar {
-  flex: 0 0 250px;
-  box-sizing: border-box;
-  padding: 10px;
-  overflow-y: auto;
-  border-right: 1px solid black;
-  background: #eee;
-}
 
 #canvas-wrapper {
   flex-grow: 1;
