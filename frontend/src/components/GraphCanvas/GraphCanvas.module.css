@@ -1,16 +1,10 @@
-#root-container {
-  display: flex;
-  height: 100dvh;
-}
-
-
-#canvas-wrapper {
+.wrapper {
   flex-grow: 1;
   min-width: 0;
   position: relative;
 }
 
-#canvas {
+.canvas {
   position: absolute;
   inset: 0;
   width: 100%;

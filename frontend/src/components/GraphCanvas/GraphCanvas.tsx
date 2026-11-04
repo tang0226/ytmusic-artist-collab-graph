@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { appStore } from "../appStore"
+import { appStore } from "../../appStore";
+import styles from "./GraphCanvas.module.css";
 
 export function GraphCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -110,8 +111,8 @@ export function GraphCanvas() {
   }, []);
 
   return (
-    <div ref={canvasWrapperRef} id="canvas-wrapper">
-      <canvas ref={canvasRef} id={"canvas"}></canvas>
+    <div ref={canvasWrapperRef} className={styles.wrapper}>
+      <canvas ref={canvasRef} className={styles.canvas}></canvas>
     </div>
   );
 }

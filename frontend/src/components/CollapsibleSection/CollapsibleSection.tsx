@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import "./CollapsibleSection.css";
+import styles from "./CollapsibleSection.module.css";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 interface CollapsibleSectionProps {
@@ -15,11 +15,11 @@ export function CollapsibleSection({ title, children }: CollapsibleSectionProps)
   }
 
   return (
-    <div className="collapsible-section">
-      <button type="button" className="collapsible-section-header" aria-expanded={open} onClick={toggleOpen}>
+    <div className={styles.root}>
+      <button type="button" className={styles.header} aria-expanded={open} onClick={toggleOpen}>
         {title ?
           (
-            <span className="collapsible-section-title">{title}</span>
+            <span className={styles.title}>{title}</span>
           )
           : null
         }

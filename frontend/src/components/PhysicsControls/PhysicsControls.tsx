@@ -1,8 +1,8 @@
 import type { ComponentPropsWithoutRef } from "react";
 import { useSyncExternalStore } from "react";
-import { appStore } from "../appStore";
-import { Slider } from "./Slider";
-import "./PhysicsControls.css";
+import { appStore } from "../../appStore";
+import { Slider } from "../Slider/Slider";
+import styles from "./PhysicsControls.module.css";
 
 type PhysicsOpt = "repulsion" | "springLength" | "springStiffness" | "gravity" | "friction" | "cooling";
 
@@ -63,7 +63,7 @@ function PhysicsSlider({ config: { key, label, min, max, step } }: { config: Con
 
 export function PhysicsControls(props: ComponentPropsWithoutRef<"div">) {
   return (
-    <div {...props} className="physics-controls">
+    <div {...props} className={styles.root}>
       {CONTROLS.map((c) => <PhysicsSlider key={c.key} config={c} />)}
     </div>
   );

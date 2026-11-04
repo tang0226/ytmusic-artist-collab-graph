@@ -1,8 +1,8 @@
 import { useState, useId } from 'react';
-import { CollapsibleSection } from './CollapsibleSection';
-import { PhysicsControls } from './PhysicsControls';
+import { CollapsibleSection } from '../CollapsibleSection/CollapsibleSection';
+import { PhysicsControls } from '../PhysicsControls/PhysicsControls';
 import { Settings } from 'lucide-react';
-import './GraphSettings.css';
+import styles from './GraphSettings.module.css';
 
 export function GraphSettings() {
   const [open, setOpen] = useState(false);
@@ -11,9 +11,9 @@ export function GraphSettings() {
   };
   const containerId = useId();
   return (
-    <div className="graph-settings">
+    <div className={styles.root}>
       <button
-        className={"settings-button"}
+        className={styles.toggle}
         onClick={toggleOpen}
         aria-label="Settings"
         aria-expanded={open}
@@ -22,7 +22,7 @@ export function GraphSettings() {
       >
         <Settings size={24}/>
       </button>
-      <div id={containerId} className="settings-container" hidden={!open}>
+      <div id={containerId} className={styles.panel} hidden={!open}>
         <CollapsibleSection title="Physics">
           <PhysicsControls />
         </CollapsibleSection>

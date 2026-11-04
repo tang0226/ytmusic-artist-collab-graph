@@ -1,4 +1,4 @@
-.physics-controls {
+.root {
   & > * + * {
     margin-top: 5px;
   }

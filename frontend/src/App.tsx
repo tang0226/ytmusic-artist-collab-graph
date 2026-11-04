@@ -1,16 +1,15 @@
-import './App.css'
-import './index.css'
+import styles from './App.module.css'
 
-import { GraphCanvas } from './components/GraphCanvas'
-import { ExploreToolbar } from './components/ExploreToolbar'
-import { GraphSettings } from './components/GraphSettings'
+import { GraphCanvas } from './components/GraphCanvas/GraphCanvas'
+import { ExploreToolbar } from './components/ExploreToolbar/ExploreToolbar'
+import { GraphSettings } from './components/GraphSettings/GraphSettings'
 
 function App() {
   return (
-    <div id="root-container">
-      <ExploreToolbar></ExploreToolbar>
-      <GraphSettings></GraphSettings>
-      <GraphCanvas></GraphCanvas>
+    <div className={styles.root}>
+      <ExploreToolbar />
+      <GraphSettings />
+      <GraphCanvas />
     </div>
   )
 }
