@@ -44,6 +44,9 @@ function numberToYtString(n: number): string {
 const appState: {
   graphData: GraphData
   gjs: GraphJS
+  tickTime: number      // mean ms per tick over the last timing window
+  renderTime: number    // mean ms per render over the last timing window
+  frameTime: number     // mean ms per frame over the last timing window
   settings: {
     minZoom: number
     maxZoom: number
@@ -84,11 +87,51 @@ const appState: {
       },
     },
   }),
+  tickTime: Infinity,
+  renderTime: Infinity,
+  frameTime: Infinity,
   settings: {
     minZoom: 0.05,
     maxZoom: 150,
   }
 };
+
+
+// Frame timing. Samples are summed every frame but only published (and
+// emitted) once per window, so subscribers re-render a few times a second
+// instead of every frame, and the averages smooth out timer jitter.
+const TIMING_WINDOW_MS = 500;
+const timing = {
+  tickStart: 0,
+  renderStart: 0,
+  tickSum: 0,
+  renderSum: 0,
+  frames: 0,
+  windowStart: performance.now(),
+};
+
+appState.gjs.addHook("preTick", () => {
+  timing.tickStart = performance.now();
+});
+appState.gjs.addHook("postTick", () => {
+  const now = performance.now();
+  timing.tickSum += now - timing.tickStart;
+  timing.renderStart = now;
+});
+appState.gjs.addHook("postRender", () => {
+  const now = performance.now();
+  timing.renderSum += now - timing.renderStart;
+  timing.frames++;
+
+  if (now - timing.windowStart < TIMING_WINDOW_MS) return;
+  appState.tickTime = timing.tickSum / timing.frames;
+  appState.renderTime = timing.renderSum / timing.frames;
+  appState.frameTime = (now - timing.windowStart) / timing.frames;
+  timing.tickSum = timing.renderSum = timing.frames = 0;
+  timing.windowStart = now;
+  emitChange();
+});
+
 
 
 async function fetchArtist(id: string, fallbackName: string | null = null): Promise<ArtistData | null> {
@@ -178,6 +221,9 @@ export const appStore = {
     collabArtists() { return appState.graphData.collabArtists; },
     collabSongs()   { return appState.graphData.collabSongs; },
     edgeSongs()     { return appState.graphData.edgeSongs; },
+    artistCount()   { return appState.graphData.artists.value.size; },
+    songCount()     { return appState.graphData.songs.value.size; },
+    edgeCount()     { return appState.graphData.edgeSongs.value.size; },
 
 
     // Simulation
@@ -191,6 +237,10 @@ export const appStore = {
     dt()              { return appState.gjs.simulation.opts.dt; },
     cooling()         { return appState.gjs.simulation.opts.cooling; },
 
+    // Timing
+    tickTime()   { return appState.tickTime; },
+    renderTime() { return appState.renderTime; },
+    frameTime()  { return appState.frameTime; },
   },
 
   setSimOpts(opts: SimOptsInput) {
