@@ -4,54 +4,64 @@ import styles from "./GraphCanvas.module.css";
 
 export function GraphCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const canvasWrapperRef = useRef<HTMLDivElement>(null);
   
-  useEffect(() => {
+  const last = useRef<[number, number]>(null);
+  const gjs = appStore.gjs;
+  const dragging = useRef<string>(null);
+  const mouseDown = useRef<boolean>(false);
+
+  // Structural type so it accepts both React synthetic events and the native
+  // WheelEvent from the manually attached wheel listener
+  const pos = (e: { clientX: number, clientY: number }) => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top] as const;
+  };
+
+  const onDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const [x, y] = pos(e);
+    const id = gjs.nodeAt(x, y);
+    if (id !== null) {
+      dragging.current = id;
+    }
+    canvasRef.current!.setPointerCapture(e.pointerId);
+    mouseDown.current = true;
+    last.current = [e.clientX, e.clientY];
+  };
+
+  const onMove = (e: React.PointerEvent) => {
+    const [x, y] = pos(e);
+    if (dragging.current) gjs.pin(dragging.current, x, y);
+    else if (mouseDown.current && last.current) {
+      const v = gjs.renderer.view;
+      v.x -= (e.clientX - last.current[0]) / v.zoom;
+      v.y -= (e.clientY - last.current[1]) / v.zoom;
+    }
+    last.current = [e.clientX, e.clientY];
+  };
+
+  const onUp = () => {
+    if (dragging.current) gjs.unpin(dragging.current);
+    dragging.current = null;
+    mouseDown.current = false;
+  };
+
+  const onDblClick = async (e: React.MouseEvent) => {
+    const [x, y] = pos(e);
+    const id = gjs.nodeAt(x, y);
+    if (id === null) return;
+    appStore.exploreArtist(id);
+  };
+
+  useEffect(() => {    
     const canvas = canvasRef.current!;
-    const gjs = appStore.gjs;
     gjs.attach(canvas);
 
-    let last = [0, 0];
-    let dragging: string | null = null;
-    let mouseDown: boolean = false;
-
-    const pos = (e: PointerEvent | MouseEvent) => {
-      const r = canvas.getBoundingClientRect();
-      return [e.clientX - r.left, e.clientY - r.top] as const;
-    };
-
-    const onDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
-      const [x, y] = pos(e);
-      const id = gjs.nodeAt(x, y);
-      if (id !== null) {
-        dragging = id;
-      }
-      canvas.setPointerCapture(e.pointerId);
-      mouseDown = true;
-    };
-
-    const onMove = (e: PointerEvent) => {
-      const [x, y] = pos(e);
-      if (dragging) gjs.pin(dragging, x, y);
-      else if (mouseDown) {
-        const v = gjs.renderer.view;
-        v.x -= (e.clientX - last[0]) / v.zoom;
-        v.y -= (e.clientY - last[1]) / v.zoom;
-      }
-      last = [e.clientX, e.clientY];
-    };
-
-    const onUp = () => {
-      if (dragging) gjs.unpin(dragging);
-      dragging = null;
-      mouseDown = false;
-    };
-
+    // Attached with `addEventListener`, so it must use the non-React event type
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const dpr = window.devicePixelRatio ?? 1;
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : dpr;
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvasRef.current!.clientHeight : dpr;
       let scale = Math.exp(-e.deltaY * unit / 600);
 
       const v = gjs.renderer.view;
@@ -76,32 +86,17 @@ export function GraphCanvas() {
       }
     };
 
-    canvas.addEventListener("pointerdown", onDown);
-    canvas.addEventListener("pointermove", onMove);
-    canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("wheel", onWheel, { passive: false});
-
     gjs.start();
 
     const ro = new ResizeObserver(() => {
-      if (canvasWrapperRef.current) {
-        canvasWrapperRef.current.style.background = gjs.renderer.opts.background;
-      }
+      // CSS background shows through while the bitmap is cleared on resize
+      canvas.style.background = gjs.renderer.opts.background;
       gjs.resize();
     });
     ro.observe(canvas);
 
-    canvas.addEventListener("dblclick", async (e: MouseEvent) => {
-      const [x, y] = pos(e);
-      const id = gjs.nodeAt(x, y);
-      if (id === null) return;
-      appStore.exploreArtist(id);
-    });
-
     return () => {
-      canvas.removeEventListener("pointerdown", onDown);
-      canvas.removeEventListener("pointermove", onMove);
-      canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("wheel", onWheel);
       ro.disconnect();
       gjs.detach();
@@ -109,8 +104,14 @@ export function GraphCanvas() {
   }, []);
 
   return (
-    <div ref={canvasWrapperRef} className={styles.wrapper}>
-      <canvas ref={canvasRef} className={styles.canvas}></canvas>
-    </div>
+    <canvas
+      ref={canvasRef}
+      className={styles.canvas}
+      onPointerDown={onDown}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      onPointerMove={onMove}
+      onDoubleClick={onDblClick}
+    />
   );
 }

@@ -38,11 +38,7 @@
   }
 }
 
-.panel {
-  border-radius: 10px;
-  border: 1px solid black;
-  padding: 5px;
-  background: #ffffffdd;
+.settingsPanel {
   max-height: calc(100dvh - 70px);
   overflow-y: auto;
 }

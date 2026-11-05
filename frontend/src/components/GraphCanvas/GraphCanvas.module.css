@@ -1,9 +1,5 @@
-.wrapper {
-  flex-grow: 1;
-  min-width: 0;
-  position: relative;
-}
-
+/* Fills the nearest positioned ancestor. Absolute positioning keeps the
+   bitmap size (set by gjs.resize) from feeding back into layout. */
 .canvas {
   position: absolute;
   inset: 0;

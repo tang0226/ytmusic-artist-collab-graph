@@ -22,7 +22,7 @@ export function GraphSettings() {
       >
         <Settings size={24}/>
       </button>
-      <div id={containerId} className={styles.panel} hidden={!open}>
+      <div id={containerId} className={`${styles.settingsPanel} panel`} hidden={!open}>
         <CollapsibleSection title="Physics">
           <PhysicsControls />
         </CollapsibleSection>
