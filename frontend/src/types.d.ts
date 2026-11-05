@@ -26,6 +26,12 @@ interface ArtistData {     // what the API sends
   thumbnails?: Thumbnail[]
 }
 
+interface ArtistSearchResult{
+  name: string
+  id: string
+  thumbnails: Thumbnail[]
+}
+
 interface Artist extends Omit<ArtistData, "thumbnails" | "hasPage"> {
   exploreStatus: ExploreStatus
   views: number

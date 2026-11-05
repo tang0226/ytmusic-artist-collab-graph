@@ -8,6 +8,11 @@ class ArtistRef(TypedDict):
   id: str
   name: str
 
+class ArtistSearchResult(TypedDict):
+  name: str
+  id: str
+  thumbnails: list[Thumbnail]
+
 class Artist(TypedDict):
   id: str
   name: str

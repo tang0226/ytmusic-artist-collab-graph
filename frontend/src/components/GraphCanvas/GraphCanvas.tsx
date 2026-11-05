@@ -91,8 +91,6 @@ export function GraphCanvas() {
     });
     ro.observe(canvas);
 
-    // TODO: add search for artist seeding
-
     canvas.addEventListener("dblclick", async (e: MouseEvent) => {
       const [x, y] = pos(e);
       const id = gjs.nodeAt(x, y);

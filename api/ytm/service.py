@@ -3,13 +3,23 @@ import re
 
 from ytmusicapi import YTMusic
 
-from .models import SongArtist, ArtistRef, Artist, ArtistWithCollabs, Song
+from .models import SongArtist, ArtistRef, ArtistSearchResult, Artist, ArtistWithCollabs, Song
 from .normalize import normalize
 from .known_names import UNSPLITTABLE_RE
 
 yt = YTMusic()
 
 FEAT_STRING_RE = r"\(?(feat\.?|ft\.?)\s+([^\)]+)\)?"
+
+def fetch_artist_search_results(name: str) -> list[ArtistSearchResult] | None:
+  search = yt.search(name, filter="artists")
+  results = [r for r in search if r["resultType"] == "artist"]
+  return list(map(lambda r: {
+    "name": r["artist"],
+    "id": r["browseId"],
+    "thumbnails": r["thumbnails"],
+  }, results))
+
 
 def fetch_browse_id(name: str) -> str | None:
   search = yt.search(name)
