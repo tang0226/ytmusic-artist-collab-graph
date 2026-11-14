@@ -65,6 +65,8 @@ const appState: {
       springStiffness: 0.002,
       repulsion: 3000,
       maxSpeed: 25,
+      gravity: 0.0001,
+      cooling: 0.985,
     },
     renderer: {
       background: "#fff",
@@ -80,7 +82,10 @@ const appState: {
         outlineWidth: (node) => {
           const status = node.data.artist?.exploreStatus;
           return status === "unexplored" ? 1 : 2;
-        }
+        },
+        label: (node) => {
+          return node.data.artist?.name;
+        },
       },
       edgeConfig: {
         color: "#00000044",

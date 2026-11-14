@@ -23,7 +23,7 @@ const CONTROLS: ControlConfig[] = [
   {
     key: "springLength",
     label: "Spring length",
-    min: 0, max: 200, step: 1
+    min: 0, max: 400, step: 1
   },
   {
     key: "springStiffness",
