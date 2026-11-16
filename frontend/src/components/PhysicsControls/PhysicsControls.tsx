@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef } from "react";
 import { useSyncExternalStore } from "react";
+import type { SimOptsInput } from "@tang0226/graph-js";
 import { appStore } from "../../appStore";
 import { Slider } from "../Slider/Slider";
 import styles from "./PhysicsControls.module.css";
@@ -12,6 +13,7 @@ interface ControlConfig {
   min: number;
   max: number;
   step: number;
+  toOpts?: (value: number) => SimOptsInput;
 }
 
 const CONTROLS: ControlConfig[] = [
@@ -23,12 +25,14 @@ const CONTROLS: ControlConfig[] = [
   {
     key: "springLength",
     label: "Spring length",
-    min: 0, max: 400, step: 1
+    min: 0, max: 400, step: 1,
+    toOpts: (length) => ({ edgeConfig: { length } }),
   },
   {
     key: "springStiffness",
     label: "Spring stiffness",
-    min: 0, max: 0.02, step: 0.001
+    min: 0, max: 0.02, step: 0.0005,
+    toOpts: (stiffness) => ({ edgeConfig: { stiffness } }),
   },
   {
     key: "gravity",
@@ -47,7 +51,9 @@ const CONTROLS: ControlConfig[] = [
   },
 ];
 
-function PhysicsSlider({ config: { key, label, min, max, step } }: { config: ControlConfig }) {
+function PhysicsSlider({
+  config: { key, label, min, max, step, toOpts = (v) => ({ [key]: v }) },
+}: { config: ControlConfig }) {
   const value = useSyncExternalStore(appStore.subscribe, appStore.snapshots[key]);
   return (
     <Slider
@@ -56,7 +62,7 @@ function PhysicsSlider({ config: { key, label, min, max, step } }: { config: Con
       min={min}
       max={max}
       step={step}
-      onChange={(e) => appStore.setSimOpts({ [key]: Number(e.target.value) })}
+      onChange={(e) => appStore.setSimOpts(toOpts(Number(e.target.value)))}
     />
   );
 }

@@ -55,12 +55,9 @@ def fetch_artist_by_name(name: str) -> Artist | None:
 
 
 def fetch_artist(artist_id: str, fallback_name: str | None = None) -> Artist | None:
-  import traceback
   try:
     raw_artist = yt.get_artist(artist_id)
   except (KeyError, IndexError) as e:
-    print(e)
-    traceback.print_exc()
     if (fallback_name is None): return None
     return {
       "id": artist_id, "name": fallback_name, "hasPage": False,

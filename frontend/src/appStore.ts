@@ -9,6 +9,14 @@ function bump<T>(versioned: Versioned<T>, newVal?: T): Versioned<T> {
   return { value: newVal ?? versioned.value, version: versioned.version + 1 };
 }
 
+/**
+ * Returns a non-negative log value for a number
+ * @param n - number
+ * @returns {number} a non-negative log-scaled value
+ */
+function posLog(n: number) {
+  return Math.log(Math.max(n, 1));
+}
 
 function ytStringToNumber(str: string) {
   if (str.length < 1) return 0;
@@ -38,105 +46,6 @@ function numberToYtString(n: number): string {
   const truncated = Math.floor((n * scale) / size);
   return `${truncated / scale}${suffix}`;
 }
-
-
-
-const appState: {
-  graphData: GraphData
-  gjs: GraphJS
-  tickTime: number      // mean ms per tick over the last timing window
-  renderTime: number    // mean ms per render over the last timing window
-  frameTime: number     // mean ms per frame over the last timing window
-  settings: {
-    minZoom: number
-    maxZoom: number
-  }
-} = {
-  graphData: {
-    artists: versioned(new Map<string, Artist>()),
-    songs: versioned(new Map<string, Song>()),
-    collabArtists: versioned(new Map<string, Set<string>>()),
-    collabSongs: versioned(new Map<string, Set<string>>()),
-    edgeSongs: versioned(new Map<GraphEdge, Set<string>>()),
-  },
-  gjs: new GraphJS({
-    simulation: {
-      springLength: 50,
-      springStiffness: 0.002,
-      repulsion: 3000,
-      maxSpeed: 25,
-      gravity: 0.0001,
-      cooling: 0.985,
-    },
-    renderer: {
-      background: "#fff",
-      nodeConfig: {
-        outlineColor: (node) => {
-          const status = node.data.artist?.exploreStatus;
-          return status === "error" ? "#f00" :
-          status === "loading" ? "rgb(0, 136, 136)" :
-          status === "unavailable" ? "#e09200" : 
-          status === "explored" ? "rgb(207, 207, 0)" :
-          "#000";
-        },
-        outlineWidth: (node) => {
-          const status = node.data.artist?.exploreStatus;
-          return status === "unexplored" ? 1 : 2;
-        },
-        label: (node) => {
-          return node.data.artist?.name;
-        },
-      },
-      edgeConfig: {
-        color: "#00000044",
-      },
-    },
-  }),
-  tickTime: Infinity,
-  renderTime: Infinity,
-  frameTime: Infinity,
-  settings: {
-    minZoom: 0.05,
-    maxZoom: 150,
-  }
-};
-
-
-// Frame timing. Samples are summed every frame but only published (and
-// emitted) once per window, so subscribers re-render a few times a second
-// instead of every frame, and the averages smooth out timer jitter.
-const TIMING_WINDOW_MS = 500;
-const timing = {
-  tickStart: 0,
-  renderStart: 0,
-  tickSum: 0,
-  renderSum: 0,
-  frames: 0,
-  windowStart: performance.now(),
-};
-
-appState.gjs.addHook("preTick", () => {
-  timing.tickStart = performance.now();
-});
-appState.gjs.addHook("postTick", () => {
-  const now = performance.now();
-  timing.tickSum += now - timing.tickStart;
-  timing.renderStart = now;
-});
-appState.gjs.addHook("postRender", () => {
-  const now = performance.now();
-  timing.renderSum += now - timing.renderStart;
-  timing.frames++;
-
-  if (now - timing.windowStart < TIMING_WINDOW_MS) return;
-  appState.tickTime = timing.tickSum / timing.frames;
-  appState.renderTime = timing.renderSum / timing.frames;
-  appState.frameTime = (now - timing.windowStart) / timing.frames;
-  timing.tickSum = timing.renderSum = timing.frames = 0;
-  timing.windowStart = now;
-  emitChange();
-});
-
 
 
 async function fetchArtist(id: string, fallbackName: string | null = null): Promise<ArtistData | null> {
@@ -194,6 +103,113 @@ function resolveSongData(songData: SongData) : Song {
 }
 
 
+const appState: {
+  graphData: GraphData
+  gjs: GraphJS
+  tickTime: number      // mean ms per tick over the last timing window
+  renderTime: number    // mean ms per render over the last timing window
+  frameTime: number     // mean ms per frame over the last timing window
+  settings: {
+    minZoom: number
+    maxZoom: number
+  }
+} = {
+  graphData: {
+    artists: versioned(new Map<string, Artist>()),
+    songs: versioned(new Map<string, Song>()),
+    collabArtists: versioned(new Map<string, Set<string>>()),
+    collabSongs: versioned(new Map<string, Set<string>>()),
+    edgeSongs: versioned(new Map<GraphEdge, Set<string>>()),
+  },
+  gjs: new GraphJS({
+    simulation: {
+      edgeConfig: {
+        length: 50,
+        stiffness: 0.002,
+      },
+      nodeConfig: {
+        radius: (n) => (posLog(n.data.artist.subscribers) + 1) * 5,
+        charge: (n) => (posLog(n.data.artist.subscribers) + 1) * 0.7,
+        mass: (n) => (posLog(n.data.artist.subscribers) + 1) * 0.1,
+      },
+      repulsion: 3000,
+      maxSpeed: 25,
+      gravity: 0.0001,
+      cooling: 0.985,
+    },
+    renderer: {
+      background: "#fff",
+      labelMargin: 3,
+      nodeConfig: {
+        outlineColor: (node) => {
+          const status = node.data.artist?.exploreStatus;
+          return status === "error" ? "#f00" :
+          status === "loading" ? "rgb(0, 255, 255)" :
+          status === "explored" ? "rgb(226, 226, 0)" :
+          "#000";
+        },
+        outlineWidth: (node) => {
+          const status = node.data.artist?.exploreStatus;
+          return status === "unexplored" ? 2 : 4;
+        },
+        label: (node) => {
+          return node.data.artist?.name;
+        },
+        labelScale: (n) => (posLog(n.data.artist.subscribers) + 1) * 1.7,
+      },
+      edgeConfig: {
+        color: "#00000066",
+        width: 3,
+      },
+    },
+  }),
+  tickTime: Infinity,
+  renderTime: Infinity,
+  frameTime: Infinity,
+  settings: {
+    minZoom: 0.05,
+    maxZoom: 150,
+  }
+};
+
+
+// Frame timing. Samples are summed every frame but only published (and
+// emitted) once per window, so subscribers re-render a few times a second
+// instead of every frame, and the averages smooth out timer jitter.
+const TIMING_WINDOW_MS = 500;
+const timing = {
+  tickStart: 0,
+  renderStart: 0,
+  tickSum: 0,
+  renderSum: 0,
+  frames: 0,
+  windowStart: performance.now(),
+};
+
+appState.gjs.addHook("preTick", () => {
+  timing.tickStart = performance.now();
+});
+appState.gjs.addHook("postTick", () => {
+  const now = performance.now();
+  timing.tickSum += now - timing.tickStart;
+  timing.renderStart = now;
+});
+appState.gjs.addHook("postRender", () => {
+  const now = performance.now();
+  timing.renderSum += now - timing.renderStart;
+  timing.frames++;
+
+  if (now - timing.windowStart < TIMING_WINDOW_MS) return;
+  appState.tickTime = timing.tickSum / timing.frames;
+  appState.renderTime = timing.renderSum / timing.frames;
+  appState.frameTime = (now - timing.windowStart) / timing.frames;
+  timing.tickSum = timing.renderSum = timing.frames = 0;
+  timing.windowStart = now;
+  emitChange();
+});
+
+
+
 function touchArtist(artist: Artist) {
   appState.gjs.graph.setNodeData(artist.id, { artist });
 }
@@ -235,8 +251,9 @@ export const appStore = {
     friction()        { return appState.gjs.simulation.opts.friction; },
     gravity()         { return appState.gjs.simulation.opts.gravity; },
     repulsion()       { return appState.gjs.simulation.opts.repulsion; },
-    springStiffness() { return appState.gjs.simulation.opts.springStiffness; },
-    springLength()    { return appState.gjs.simulation.opts.springLength; },
+    // Edge defaults may be per-edge functions in general; this app only sets numbers
+    springStiffness() { return appState.gjs.simulation.defaultEdgeConfig.stiffness as number; },
+    springLength()    { return appState.gjs.simulation.defaultEdgeConfig.length as number; },
     minDistSq()       { return appState.gjs.simulation.opts.minDistSq; },
     maxSpeed()        { return appState.gjs.simulation.opts.maxSpeed; },
     dt()              { return appState.gjs.simulation.opts.dt; },
