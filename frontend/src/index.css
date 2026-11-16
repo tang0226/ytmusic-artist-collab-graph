@@ -1,19 +1,21 @@
-:root {
-  font-family: Inter, Roboto, sans-serif;
-  letter-spacing: 0.02em;
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Inter, Roboto, sans-serif;
+  --color-accent: hsl(220 80% 55%);
+  --color-surface: #ffffffdd;
+  --radius-panel: 10px;
+  --shadow-raised: 2px 2px 4px rgb(0 0 0 / 0.25);
+  --shadow-pressed: inset 2px 2px 2px rgb(0 0 0 / 0.25);
 }
 
-body {
-  margin: 0;
+@layer base {
+  :root {
+    letter-spacing: 0.02em;
+  }
 }
 
-* {
-  box-sizing: border-box;
-}
-
-.panel {
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px solid black;
-  background: #ffffffdd;
+/* Floating surface over the graph. Padding is left to each use. */
+@utility panel {
+  @apply rounded-panel border bg-surface;
 }

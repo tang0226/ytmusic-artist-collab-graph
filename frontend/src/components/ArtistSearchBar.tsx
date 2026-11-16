@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import styles from "./ArtistSearchBar.module.css";
-import { ArtistSearchResults } from "../ArtistSearchResults/ArtistSearchResults";
+import { LoaderCircle } from "lucide-react";
+import { ArtistSearchResults } from "./ArtistSearchResults";
 
 
 async function fetchArtistSearchResults(name: string, signal: AbortSignal) {
@@ -104,32 +104,26 @@ export function ArtistSearchBar({ onSelect }: Props) {
   const showList = open && results !== null;
 
   return (
-    <div className={`${styles.root}`}>
-      <div className={`${styles.searchBarContainer}`}>
-        <input
-          ref={inputRef}
-          type="text"
-          className={`${styles.searchBar}`}
-          placeholder="Add an artist"
-          value={query}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onFocus={() => { if (results) setOpen(true); }}
-          onBlur={() => { setOpen(false); setActiveIndex(-1); }}
-          role="combobox"
-          aria-expanded={showList}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={showList && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
-        />
-        {loading && (
-          <svg className={`${styles.spinner}`} width="16px" height="16px" fill="hsl(228, 0%, 42%)" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12,4a8,8,0,0,1,7.89,6.7A1.53,1.53,0,0,0,21.38,12h0a1.5,1.5,0,0,0,1.48-1.75,11,11,0,0,0-21.72,0A1.5,1.5,0,0,0,2.62,12h0a1.53,1.53,0,0,0,1.49-1.3A8,8,0,0,1,12,4Z">
-              <animateTransform attributeName="transform" type="rotate" dur="0.75s" values="0 12 12;360 12 12" repeatCount="indefinite"/>
-            </path>
-          </svg>
-        )}
-      </div>
+    <div className="relative mb-2.5">
+      <input
+        ref={inputRef}
+        type="text"
+        className="block h-8.5 w-full rounded-lg border border-zinc-300 bg-zinc-100 pr-8 pl-3 text-sm transition focus:border-accent focus:bg-white focus:ring-3 focus:ring-accent/20 focus:outline-hidden"
+        placeholder="Add an artist"
+        value={query}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        onFocus={() => { if (results) setOpen(true); }}
+        onBlur={() => { setOpen(false); setActiveIndex(-1); }}
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={showList && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+      />
+      {loading && (
+        <LoaderCircle className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-zinc-500" />
+      )}
 
       {showList && (
         <ArtistSearchResults

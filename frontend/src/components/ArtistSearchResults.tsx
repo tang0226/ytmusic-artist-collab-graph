@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import styles from "./ArtistSearchResults.module.css";
 
 interface Props {
   id: string
@@ -7,10 +6,9 @@ interface Props {
   activeIndex: number
   onHover: (index: number) => void
   onSelect: (artist: ArtistSearchResult) => void
-  className?: string
 }
 
-export function ArtistSearchResults({ id, artists, activeIndex, onHover, onSelect, className = "" }: Props) {
+export function ArtistSearchResults({ id, artists, activeIndex, onHover, onSelect }: Props) {
   const listRef = useRef<HTMLUListElement>(null);
   const hoverChangeRef = useRef(false);
 
@@ -32,9 +30,9 @@ export function ArtistSearchResults({ id, artists, activeIndex, onHover, onSelec
   };
 
   return (
-    <ul ref={listRef} id={id} role="listbox" className={`${styles.root} ${className}`}>
+    <ul ref={listRef} id={id} role="listbox" className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-panel border border-zinc-200 bg-white p-1 shadow-lg">
       {artists.length === 0 && (
-        <li className={`${styles.empty}`}>No artists found</li>
+        <li className="p-2 text-sm text-zinc-500">No artists found</li>
       )}
       {artists.map((a, i) => (
         <li
@@ -43,21 +41,19 @@ export function ArtistSearchResults({ id, artists, activeIndex, onHover, onSelec
           role="option"
           aria-selected={i === activeIndex}
           data-active={i === activeIndex}
-          className={`${styles.artistEntry}`}
+          className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 data-[active=true]:not-active:bg-accent/10 active:bg-accent/18"
           onMouseMove={() => handleMouseMove(i)}
           onMouseDown={e => e.preventDefault()}  // keep focus in the input so blur doesn't close the list first
           onClick={() => onSelect(a)}
         >
           <img
-            className={`${styles.artistThumbnail}`}
+            className="size-10 shrink-0 rounded-full bg-zinc-200 object-cover"
             src={a.thumbnails[0]?.url}
             alt=""
-            width={40}
-            height={40}
             loading="lazy"
             referrerPolicy="no-referrer"
           />
-          <span className={`${styles.name}`}>{a.name}</span>
+          <span className="min-w-0 truncate text-sm">{a.name}</span>
         </li>
       ))}
     </ul>

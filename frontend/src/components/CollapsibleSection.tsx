@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import styles from "./CollapsibleSection.module.css";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 interface CollapsibleSectionProps {
@@ -13,17 +12,18 @@ export function CollapsibleSection({ title, children }: CollapsibleSectionProps)
   const toggleOpen = () => {
     setOpen(o => !o);
   }
+  const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
-    <div className={styles.root}>
-      <button type="button" className={styles.header} aria-expanded={open} onClick={toggleOpen}>
-        {title ?
-          (
-            <span className={styles.title}>{title}</span>
-          )
-          : null
-        }
-        {open ? (<ChevronDown />) : (<ChevronRight />)}
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        className="flex w-full cursor-pointer items-center justify-between gap-2.5"
+        aria-expanded={open}
+        onClick={toggleOpen}
+      >
+        {title ? <span className="text-lg">{title}</span> : null}
+        <Chevron className="shrink-0" />
       </button>
       {open ? children : null}
     </div>

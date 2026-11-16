@@ -1,10 +1,9 @@
 import { useEffect, useRef } from "react";
-import { appStore } from "../../appStore";
-import styles from "./GraphCanvas.module.css";
+import { appStore } from "../appStore";
 
 export function GraphCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  
+
   const gjs = appStore.gjs;
 
   useEffect(() => {
@@ -36,10 +35,12 @@ export function GraphCanvas() {
     }
   }, []);
 
+  // Fills the nearest positioned ancestor. Absolute positioning keeps the
+  // bitmap size (set by gjs.resize) from feeding back into layout.
   return (
     <canvas
       ref={canvasRef}
-      className={styles.canvas}
+      className="absolute inset-0 size-full"
     />
   );
 }

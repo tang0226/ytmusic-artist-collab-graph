@@ -1,18 +1,14 @@
-import styles from './App.module.css'
-
-import { GraphCanvas } from './components/GraphCanvas/GraphCanvas'
-import { ArtistSearchPanel } from './components/ArtistSearchPanel/ArtistSearchPanel'
-import { GraphSettings } from './components/GraphSettings/GraphSettings'
-import { GraphStatsOverlay } from './components/GraphStatsOverlay/GraphStatsOverlay'
+import { GraphCanvas } from './components/GraphCanvas'
+import { ArtistSearchPanel } from './components/ArtistSearchPanel'
+import { GraphSettings } from './components/GraphSettings'
+import { GraphStatsOverlay } from './components/GraphStatsOverlay'
 
 function App() {
   return (
-    <div className={styles.root}>
-      {/* GraphCanvas fills this box (absolutely positioned), so layout lives here */}
-      <div className={styles.canvasWrapper}>
-        <GraphCanvas />
-        <GraphStatsOverlay />
-      </div>
+    // Positioned box that the canvas fills and the overlays float over
+    <div className="relative h-dvh">
+      <GraphCanvas />
+      <GraphStatsOverlay />
       <ArtistSearchPanel />
       <GraphSettings />
     </div>

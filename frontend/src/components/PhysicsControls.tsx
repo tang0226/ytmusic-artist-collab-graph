@@ -1,9 +1,7 @@
-import type { ComponentPropsWithoutRef } from "react";
 import { useSyncExternalStore } from "react";
 import type { SimOptsInput } from "@tang0226/graph-js";
-import { appStore } from "../../appStore";
-import { Slider } from "../Slider/Slider";
-import styles from "./PhysicsControls.module.css";
+import { appStore } from "../appStore";
+import { Slider } from "./Slider";
 
 type PhysicsOpt = "repulsion" | "springLength" | "springStiffness" | "gravity" | "friction" | "cooling";
 
@@ -67,9 +65,9 @@ function PhysicsSlider({
   );
 }
 
-export function PhysicsControls(props: ComponentPropsWithoutRef<"div">) {
+export function PhysicsControls() {
   return (
-    <div {...props} className={styles.root}>
+    <div className="flex flex-col gap-1">
       {CONTROLS.map((c) => <PhysicsSlider key={c.key} config={c} />)}
     </div>
   );

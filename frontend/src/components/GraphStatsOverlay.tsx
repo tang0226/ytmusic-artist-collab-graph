@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { appStore } from "../../appStore"
-import styles from "./GraphStatsOverlay.module.css";
+import { appStore } from "../appStore"
 
 // Below this, a duration is noise (e.g. ticking a frozen layout), and its
 // rate would be a meaningless huge number
@@ -23,14 +22,15 @@ export function GraphStatsOverlay() {
   const renderTime = useSyncExternalStore(sub, snap.renderTime);
   const frameTime = useSyncExternalStore(sub, snap.frameTime);
 
+  const row = "flex gap-4";
   return (
-    <div className={styles.root}>
-      <div className={styles.row}>
+    <div className="absolute right-1 bottom-1 flex flex-col items-end gap-1">
+      <div className={row}>
         <span>{artistCount.toLocaleString()} artists</span>
         <span>{songCount.toLocaleString()} songs</span>
         <span>{edgeCount.toLocaleString()} edges</span>
       </div>
-      <div className={styles.row}>
+      <div className={row}>
         <span>{Math.round(1000 / frameTime)} ({formatRate(tickTime + renderTime)}) FPS</span>
         <span>{formatRate(tickTime)} tick</span>
         <span>{formatRate(renderTime)} render</span>
