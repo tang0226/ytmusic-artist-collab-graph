@@ -1,5 +1,5 @@
 import { GraphJS } from "@tang0226/graph-js"
-import type { GraphEdge, SimOptsInput } from "@tang0226/graph-js";
+import type { GraphEdge, NodeAccessor, SimOptsInput } from "@tang0226/graph-js";
 
 function versioned<T>(value: T, version: number = 0): Versioned<T> {
   return { value, version };
@@ -103,6 +103,44 @@ function resolveSongData(songData: SongData) : Song {
 }
 
 
+// Node sizing. Each mode maps a node to a radius; charge, mass and label size
+// follow radius, so bigger nodes also claim more room and get bigger labels.
+export type NodeSizeMode = "constant" | "subscribers" | "degree";
+export interface NodeSizeParams {
+  base: number   // radius at zero (constant mode: the radius)
+  scale: number  // radius added per unit of the mode's measure (unused when constant)
+}
+export interface NodeSizeSettings {
+  mode: NodeSizeMode
+  params: Record<NodeSizeMode, NodeSizeParams>  // kept per mode, so switching back restores them
+}
+
+const NODE_SIZE_FNS: Record<NodeSizeMode, (p: NodeSizeParams) => NodeAccessor<number>> = {
+  constant:    ({ base }) => () => base,
+  subscribers: ({ base, scale }) => (n) => base + scale * posLog(n.data.artist.subscribers),
+  degree:      ({ base, scale }) => (n, g) => base + scale * g.degree(n.id),
+};
+
+const CHARGE_PER_RADIUS = 0.14;
+const MASS_PER_RADIUS = 0.02;
+const LABEL_SCALE_PER_RADIUS = 0.4;
+
+function applyNodeSize() {
+  const { mode, params } = appState.settings.nodeSize;
+  const radius = NODE_SIZE_FNS[mode](params[mode]);
+  appState.gjs.simulation.setOpts({
+    nodeConfig: {
+      radius,
+      charge: (n, g) => radius(n, g) * CHARGE_PER_RADIUS,
+      mass: (n, g) => radius(n, g) * MASS_PER_RADIUS,
+    },
+  });
+  appState.gjs.renderer.setDefaultNodeConfig({
+    labelScale: (n, g) => radius(n, g) * LABEL_SCALE_PER_RADIUS,
+  });
+}
+
+
 const appState: {
   graphData: GraphData
   gjs: GraphJS
@@ -110,8 +148,7 @@ const appState: {
   renderTime: number    // mean ms per render over the last timing window
   frameTime: number     // mean ms per frame over the last timing window
   settings: {
-    minZoom: number
-    maxZoom: number
+    nodeSize: NodeSizeSettings
   }
 } = {
   graphData: {
@@ -127,11 +164,6 @@ const appState: {
         length: 50,
         stiffness: 0.002,
       },
-      nodeConfig: {
-        radius: (n) => (posLog(n.data.artist.subscribers) + 1) * 5,
-        charge: (n) => (posLog(n.data.artist.subscribers) + 1) * 0.7,
-        mass: (n) => (posLog(n.data.artist.subscribers) + 1) * 0.1,
-      },
       repulsion: 3000,
       maxSpeed: 25,
       gravity: 0.0001,
@@ -144,7 +176,7 @@ const appState: {
         outlineColor: (node) => {
           const status = node.data.artist?.exploreStatus;
           return status === "error" ? "#f00" :
-          status === "loading" ? "rgb(0, 255, 255)" :
+          status === "loading" ? "rgb(0, 226, 226)" :
           status === "explored" ? "rgb(226, 226, 0)" :
           "#000";
         },
@@ -155,10 +187,9 @@ const appState: {
         label: (node) => {
           return node.data.artist?.name;
         },
-        labelScale: (n) => (posLog(n.data.artist.subscribers) + 1) * 1.7,
       },
       edgeConfig: {
-        color: "#00000066",
+        color: "#888",
         width: 3,
       },
     },
@@ -166,11 +197,19 @@ const appState: {
   tickTime: Infinity,
   renderTime: Infinity,
   frameTime: Infinity,
+  // Non-GJS or indirect GJS settings
   settings: {
-    minZoom: 0.05,
-    maxZoom: 150,
-  }
+    nodeSize: {
+      mode: "subscribers",
+      params: {
+        constant:    { base: 25, scale: 0 },
+        subscribers: { base: 5, scale: 5 },
+        degree:      { base: 5, scale: 0.5 },
+      },
+    },
+  },
 };
+applyNodeSize();
 
 
 // Frame timing. Samples are summed every frame but only published (and
@@ -258,6 +297,7 @@ export const appStore = {
     maxSpeed()        { return appState.gjs.simulation.opts.maxSpeed; },
     dt()              { return appState.gjs.simulation.opts.dt; },
     cooling()         { return appState.gjs.simulation.opts.cooling; },
+    nodeSize()        { return appState.settings.nodeSize; },
 
     // Timing
     tickTime()   { return appState.tickTime; },
@@ -268,6 +308,25 @@ export const appStore = {
   setSimOpts(opts: SimOptsInput) {
     const sim = appState.gjs.simulation;
     sim.setOpts(opts);
+    emitChange();
+  },
+
+  // `nodeSize` is replaced, not mutated, so its snapshot changes identity
+  setNodeSizeMode(mode: NodeSizeMode) {
+    const s = appState.settings;
+    s.nodeSize = { ...s.nodeSize, mode };
+    applyNodeSize();
+    emitChange();
+  },
+
+  /** Updates the current mode's params */
+  setNodeSizeParams(params: Partial<NodeSizeParams>) {
+    const s = appState.settings, { mode } = s.nodeSize;
+    s.nodeSize = {
+      ...s.nodeSize,
+      params: { ...s.nodeSize.params, [mode]: { ...s.nodeSize.params[mode], ...params } },
+    };
+    applyNodeSize();
     emitChange();
   },
 

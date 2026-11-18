@@ -1,6 +1,7 @@
 import { useState, useId } from 'react';
 import { CollapsibleSection } from './CollapsibleSection';
 import { PhysicsControls } from './PhysicsControls';
+import { NodeControls } from './NodeControls';
 import { Settings } from 'lucide-react';
 
 export function GraphSettings() {
@@ -25,6 +26,9 @@ export function GraphSettings() {
       <div id={containerId} className="panel min-h-0 overflow-y-auto p-2.5" hidden={!open}>
         <CollapsibleSection title="Physics">
           <PhysicsControls />
+        </CollapsibleSection>
+        <CollapsibleSection title="Nodes">
+          <NodeControls />
         </CollapsibleSection>
       </div>
     </div>

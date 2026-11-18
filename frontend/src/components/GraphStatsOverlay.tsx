@@ -24,7 +24,7 @@ export function GraphStatsOverlay() {
 
   const row = "flex gap-4";
   return (
-    <div className="absolute right-1 bottom-1 flex flex-col items-end gap-1">
+    <div className="absolute right-1.5 bottom-1.5 flex flex-col items-end gap-1">
       <div className={row}>
         <span>{artistCount.toLocaleString()} artists</span>
         <span>{songCount.toLocaleString()} songs</span>
