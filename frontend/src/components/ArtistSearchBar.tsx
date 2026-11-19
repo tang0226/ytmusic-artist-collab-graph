@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { LoaderCircle } from "lucide-react";
+import { Spinner } from "./Spinner";
 import { ArtistSearchResults } from "./ArtistSearchResults";
 
 
@@ -122,7 +122,7 @@ export function ArtistSearchBar({ onSelect }: Props) {
         aria-activedescendant={showList && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
       />
       {loading && (
-        <LoaderCircle className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-zinc-500" />
+        <Spinner className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-zinc-500" />
       )}
 
       {showList && (

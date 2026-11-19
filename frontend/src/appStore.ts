@@ -433,12 +433,16 @@ export const appStore = {
   },
 
 
+  /** Adds an artist from search if it's new, then focuses and views it */
   async seedArtist(id: string) {
-    if (this.artists.get(id)) return;
-    const artist = await fetchArtist(id);
-    if (!artist) return;
-    this.addArtist(resolveArtistData(artist));
-    emitChange();
+    if (!this.artists.has(id)) {
+      const artist = await fetchArtist(id);
+      if (!artist) return;
+      this.addArtist(resolveArtistData(artist));
+      emitChange();
+    }
+    this.focusArtist(id);
+    this.viewArtist(id);
   },
 
 
@@ -448,7 +452,8 @@ export const appStore = {
 
     const artist = artistsMap.get(id);
 
-    if (!artist || artist.exploreStatus !== "unexplored") return;
+    // "error" is allowed so failed explores can be retried
+    if (!artist || (artist.exploreStatus !== "unexplored" && artist.exploreStatus !== "error")) return;
     artist.exploreStatus = "loading"; touchArtist(artist);
 
     gd.artists = bump(gd.artists);
@@ -507,6 +512,16 @@ export const appStore = {
     appState.focusedArtist = null;
     refreshHighlight();
     emitChange();
+  },
+
+  /** Moves the view to an artist's node, following it while it moves */
+  viewArtist(id: string) {
+    this.gjs.focusNode(id, {
+      zoom: 0.5,
+      zoomOut: 1.5,
+      duration: 1500,
+      ease: "inOutQuad",
+    });
   },
 }
 
