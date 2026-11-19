@@ -19,6 +19,12 @@ export function GraphCanvas() {
     gjs.on("nodedblclick", (e) => {
       appStore.exploreArtist(e.id);
     });
+    gjs.on("nodeclick", (e) => {
+      appStore.focusArtist(e.id);
+    });
+    gjs.on("backgroundclick", () => {
+      appStore.unfocusArtist();
+    });
 
     gjs.start();
 

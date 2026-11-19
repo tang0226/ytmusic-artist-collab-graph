@@ -144,12 +144,13 @@ function applyNodeSize() {
 const appState: {
   graphData: GraphData
   gjs: GraphJS
-  tickTime: number      // mean ms per tick over the last timing window
-  renderTime: number    // mean ms per render over the last timing window
-  frameTime: number     // mean ms per frame over the last timing window
+  focusedArtist: string | null
   settings: {
     nodeSize: NodeSizeSettings
   }
+  tickTime: number      // mean ms per tick over the last timing window
+  renderTime: number    // mean ms per render over the last timing window
+  frameTime: number     // mean ms per frame over the last timing window
 } = {
   graphData: {
     artists: versioned(new Map<string, Artist>()),
@@ -158,6 +159,7 @@ const appState: {
     collabSongs: versioned(new Map<string, Set<string>>()),
     edgeSongs: versioned(new Map<GraphEdge, Set<string>>()),
   },
+  focusedArtist: null,
   gjs: new GraphJS({
     simulation: {
       edgeConfig: {
@@ -194,9 +196,6 @@ const appState: {
       },
     },
   }),
-  tickTime: Infinity,
-  renderTime: Infinity,
-  frameTime: Infinity,
   // Non-GJS or indirect GJS settings
   settings: {
     nodeSize: {
@@ -208,6 +207,9 @@ const appState: {
       },
     },
   },
+  tickTime: Infinity,
+  renderTime: Infinity,
+  frameTime: Infinity,
 };
 applyNodeSize();
 
@@ -285,6 +287,7 @@ export const appStore = {
     songCount()     { return appState.graphData.songs.value.size; },
     edgeCount()     { return appState.graphData.edgeSongs.value.size; },
 
+    focusedArtist() { return appState.focusedArtist; },
 
     // Simulation
     friction()        { return appState.gjs.simulation.opts.friction; },
@@ -482,11 +485,42 @@ export const appStore = {
       touchArtist(artist);
     }
 
+    // New edges may touch the focused artist, whichever artist was explored
+    refreshHighlight();
+
     gd.artists = bump(gd.artists);
     gd.collabArtists = bump(gd.collabArtists);
     gd.collabSongs = bump(gd.collabSongs);
     emitChange();
   },
+
+  // No-op when already focused, so a double-click's two clicks focus once
+  focusArtist(id: string) {
+    if (appState.focusedArtist === id || !this.gjs.graph.hasNode(id)) return;
+    appState.focusedArtist = id;
+    refreshHighlight();
+    emitChange();
+  },
+
+  unfocusArtist() {
+    if (appState.focusedArtist === null) return;
+    appState.focusedArtist = null;
+    refreshHighlight();
+    emitChange();
+  },
+}
+
+/** Highlights the focused artist with its neighbors and edges, or clears the highlight */
+function refreshHighlight() {
+  const { gjs, focusedArtist: id } = appState;
+  if (id === null) {
+    gjs.renderer.clearHighlight();
+    return;
+  }
+  gjs.renderer.setHighlight({
+    nodes: [id, ...gjs.graph.neighbors(id)],
+    edges: gjs.graph.edgesOf(id).map(e => [e.src.id, e.dest.id]),
+  });
 }
 
 function emitChange() {
