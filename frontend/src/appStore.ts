@@ -141,12 +141,28 @@ function applyNodeSize() {
 }
 
 
+// Edge style. The renderer takes a single color string, so color and opacity
+// are kept apart here (a color input can't edit alpha) and joined as #rrggbbaa.
+export interface EdgeStyleSettings {
+  width: number
+  color: string    // #rrggbb
+  opacity: number  // 0-1
+}
+
+function applyEdgeStyle() {
+  const { width, color, opacity } = appState.settings.edgeStyle;
+  const alpha = Math.round(opacity * 255).toString(16).padStart(2, "0");
+  appState.gjs.renderer.setDefaultEdgeConfig({ width, color: color + alpha });
+}
+
+
 const appState: {
   graphData: GraphData
   gjs: GraphJS
   focusedArtist: string | null
   settings: {
     nodeSize: NodeSizeSettings
+    edgeStyle: EdgeStyleSettings
   }
   tickTime: number      // mean ms per tick over the last timing window
   renderTime: number    // mean ms per render over the last timing window
@@ -190,10 +206,6 @@ const appState: {
           return node.data.artist?.name;
         },
       },
-      edgeConfig: {
-        color: "#888",
-        width: 3,
-      },
     },
   }),
   // Non-GJS or indirect GJS settings
@@ -206,12 +218,14 @@ const appState: {
         degree:      { base: 5, scale: 0.5 },
       },
     },
+    edgeStyle: { width: 2, color: "#888888", opacity: 0.27 },
   },
   tickTime: Infinity,
   renderTime: Infinity,
   frameTime: Infinity,
 };
 applyNodeSize();
+applyEdgeStyle();
 
 
 // Frame timing. Samples are summed every frame but only published (and
@@ -301,6 +315,7 @@ export const appStore = {
     dt()              { return appState.gjs.simulation.opts.dt; },
     cooling()         { return appState.gjs.simulation.opts.cooling; },
     nodeSize()        { return appState.settings.nodeSize; },
+    edgeStyle()       { return appState.settings.edgeStyle; },
 
     // Timing
     tickTime()   { return appState.tickTime; },
@@ -330,6 +345,14 @@ export const appStore = {
       params: { ...s.nodeSize.params, [mode]: { ...s.nodeSize.params[mode], ...params } },
     };
     applyNodeSize();
+    emitChange();
+  },
+
+  // `edgeStyle` is replaced, not mutated, so its snapshot changes identity
+  setEdgeStyle(style: Partial<EdgeStyleSettings>) {
+    const s = appState.settings;
+    s.edgeStyle = { ...s.edgeStyle, ...style };
+    applyEdgeStyle();
     emitChange();
   },
 

@@ -2,6 +2,7 @@ import { useState, useId } from 'react';
 import { CollapsibleSection } from './CollapsibleSection';
 import { PhysicsControls } from './PhysicsControls';
 import { NodeControls } from './NodeControls';
+import { EdgeControls } from './EdgeControls';
 import { Settings } from 'lucide-react';
 
 export function GraphSettings() {
@@ -23,12 +24,15 @@ export function GraphSettings() {
       >
         <Settings className="group-aria-expanded:translate-y-px" />
       </button>
-      <div id={containerId} className="panel min-h-0 overflow-y-auto p-2.5" hidden={!open}>
+      <div id={containerId} className="panel min-h-0 overflow-y-auto p-2.5 flex flex-col gap-3" hidden={!open}>
         <CollapsibleSection title="Physics">
           <PhysicsControls />
         </CollapsibleSection>
         <CollapsibleSection title="Nodes">
           <NodeControls />
+        </CollapsibleSection>
+        <CollapsibleSection title="Edges">
+          <EdgeControls />
         </CollapsibleSection>
       </div>
     </div>
